@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Den forsvunne påskeskatten – Herføl</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0d0d0d;--bg2:#1a1a1a;--bg3:#252525;
+--gold:#d4a843;--gold2:#f0c850;--gold3:#b8942e;
+--text:#e8e0d0;--text2:#a89880;--red:#c0392b;--green:#27ae60;
+--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+body{padding-bottom:80px}
+
+/* Progress bar */
+.progress-wrap{position:fixed;top:0;left:0;right:0;z-index:100;background:var(--bg2);border-bottom:1px solid var(--bg3);padding:8px 16px}
+.progress-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:2px;margin-bottom:4px}
+.progress-bar{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--gold3),var(--gold2));border-radius:3px;transition:width .6s ease}
+.progress-dots{display:flex;justify-content:space-between;margin-top:4px}
+.progress-dot{width:10px;height:10px;border-radius:50%;background:var(--bg3);transition:background .3s}
+.progress-dot.done{background:var(--gold)}
+.progress-dot.active{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+
+/* Header */
+.header{text-align:center;padding:70px 20px 10px}
+.header h1{font-size:1.6em;color:var(--gold);text-shadow:0 0 20px rgba(212,168,67,.3)}
+.header p{color:var(--text2);font-size:.85em;margin-top:4px}
+
+/* Intro */
+.intro-screen{padding:20px;text-align:center;animation:fadeIn .8s ease}
+.intro-screen .badge{font-size:3em;margin-bottom:10px}
+.intro-screen h2{color:var(--gold);font-size:1.4em;margin-bottom:16px}
+.intro-screen .story{background:var(--bg2);border:1px solid var(--bg3);border-radius:12px;padding:20px;text-align:left;line-height:1.7;font-size:.95em;margin-bottom:24px}
+.btn-start{background:linear-gradient(135deg,var(--gold3),var(--gold));color:#000;font-weight:700;font-size:1.1em;border:none;border-radius:12px;padding:16px 40px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.btn-start:active{transform:scale(.96)}
+
+/* Station */
+.station{display:none;padding:20px;animation:fadeIn .5s ease}
+.station.active{display:block}
+.case-badge{display:inline-block;background:var(--gold);color:#000;font-size:.7em;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:4px 12px;border-radius:4px;margin-bottom:12px}
+.case-title{font-size:1.3em;color:var(--gold);margin-bottom:16px}
+.case-file{background:var(--bg2);border:1px solid var(--bg3);border-left:3px solid var(--gold);border-radius:8px;padding:16px;margin-bottom:16px;line-height:1.6;font-size:.92em}
+.case-file .label{font-size:.7em;color:var(--gold);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px}
+.task-box{background:var(--bg3);border-radius:8px;padding:16px;margin-bottom:16px;line-height:1.6;font-size:.95em}
+.task-box .code{font-family:"Courier New",monospace;font-size:1.3em;color:var(--gold2);text-align:center;padding:12px 0;letter-spacing:4px}
+.suspect{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.suspect:last-child{border-bottom:none}
+.witness-list{margin-top:12px;padding-left:4px}
+.witness-list li{list-style:none;padding:4px 0;font-size:.9em}
+.witness-list li::before{content:"• ";color:var(--gold)}
+
+.input-row{display:flex;gap:10px;margin-bottom:12px}
+.input-row input{flex:1;background:var(--bg2);border:2px solid var(--bg3);color:var(--text);font-size:1.1em;padding:14px 16px;border-radius:10px;outline:none;transition:border-color .2s}
+.input-row input:focus{border-color:var(--gold)}
+.btn-check{width:100%;background:linear-gradient(135deg,var(--gold3),var(--gold));color:#000;font-weight:700;font-size:1.05em;border:none;border-radius:10px;padding:16px;cursor:pointer;transition:transform .1s}
+.btn-check:active{transform:scale(.97)}
+.btn-check:disabled{opacity:.5;cursor:not-allowed}
+
+.hint-box{background:rgba(212,168,67,.08);border:1px solid rgba(212,168,67,.2);border-radius:8px;padding:14px;margin-top:12px;font-size:.9em;color:var(--gold2);display:none;animation:fadeIn .4s}
+
+.feedback{text-align:center;padding:10px;margin-top:8px;border-radius:8px;font-weight:600;display:none}
+.feedback.wrong{display:block;color:var(--red);animation:shake .4s ease}
+.feedback.correct{display:block;color:var(--green)}
+
+.clue-reveal{display:none;background:linear-gradient(135deg,rgba(212,168,67,.1),rgba(212,168,67,.05));border:1px solid var(--gold3);border-radius:12px;padding:20px;margin-top:16px;text-align:center;animation:fadeIn .6s}
+.clue-reveal .icon{font-size:2em;margin-bottom:8px}
+.clue-reveal p{line-height:1.6;font-size:.95em}
+.btn-next{margin-top:16px;background:linear-gradient(135deg,var(--gold3),var(--gold));color:#000;font-weight:700;font-size:1em;border:none;border-radius:10px;padding:14px 32px;cursor:pointer}
+.btn-next:active{transform:scale(.97)}
+
+/* Finale */
+.finale{display:none;text-align:center;padding:20px;animation:fadeIn 1s ease}
+.finale.active{display:block}
+.finale .reveal-box{background:var(--bg2);border:2px solid var(--gold);border-radius:16px;padding:24px;margin:16px 0;animation:glow 2s ease-in-out infinite alternate}
+.finale .code-parts{display:flex;justify-content:center;gap:12px;margin:16px 0}
+.finale .code-part{background:var(--bg3);border:1px solid var(--gold3);border-radius:8px;padding:12px 20px}
+.finale .code-part .lbl{font-size:.65em;color:var(--text2);text-transform:uppercase;letter-spacing:1px}
+.finale .code-part .val{font-size:1.4em;color:var(--gold2);font-weight:700;letter-spacing:2px;margin-top:4px}
+.finale .answer{font-size:2em;color:var(--gold);font-weight:700;margin:20px 0;animation:pulse 1.5s ease-in-out infinite}
+.finale .trophy{font-size:2.5em;margin:16px 0}
+.finale .final-text{line-height:1.8;font-size:.95em;max-width:400px;margin:0 auto}
+.finale .bonus{background:rgba(212,168,67,.1);border:1px solid var(--gold3);border-radius:12px;padding:20px;margin-top:24px;line-height:1.7;font-size:.9em}
+
+/* Particles */
+.particle-container{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:200}
+.particle{position:absolute;width:8px;height:8px;border-radius:50%;animation:fall linear forwards}
+
+/* Reset */
+.reset-wrap{text-align:center;padding:40px 20px 20px}
+.reset-btn{background:none;border:none;color:var(--text2);font-size:.75em;cursor:pointer;text-decoration:underline;opacity:.5}
+.reset-btn:hover{opacity:1}
+
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes glow{from{box-shadow:0 0 10px rgba(212,168,67,.2)}to{box-shadow:0 0 30px rgba(212,168,67,.4)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+@keyframes confettiBurst{0%{transform:translate(0,0) scale(1);opacity:1}100%{opacity:0}}
+@keyframes slideUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+@keyframes letterReveal{0%{opacity:0;transform:scale(0) rotateY(180deg)}60%{transform:scale(1.2) rotateY(0)}100%{opacity:1;transform:scale(1) rotateY(0)}}
+.letter-anim{display:inline-block;animation:letterReveal .5s ease forwards;opacity:0}
+</style>
+</head>
+<body>
+
+<!-- Progress -->
+<div class="progress-wrap" id="progressWrap" style="display:none">
+<div class="progress-label">Etterforskning</div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+<div class="progress-dots" id="progressDots"></div>
+</div>
+
+<!-- Header -->
+<div class="header">
+<h1>Den forsvunne påskeskatten</h1>
+<p>Herføl Kriminalpolitiet</p>
+</div>
+
+<!-- Intro -->
+<div id="intro" class="intro-screen">
+<div class="badge">🔍</div>
+<h2>Sak #2026-04</h2>
+<div class="story">
+Noen har stjålet påskeskatten fra Herføl! Dere er øyas skarpeste detektiver og må følge tyvens spor gjennom 6 stasjoner rundt øya. Ved hvert stoppested har tyven etterlatt en ledetråd. Løs alle gåtene for å avsløre hvor skatten er gjemt! 🔍
+</div>
+<button class="btn-start" onclick="startGame()">START ETTERFORSKNINGEN</button>
+</div>
+
+<!-- Stations -->
+<div id="stationsContainer"></div>
+
+<!-- Finale -->
+<div id="finale" class="finale"></div>
+
+<!-- Reset -->
+<div class="reset-wrap">
+<button class="reset-btn" onclick="resetGame()">Start på nytt</button>
+</div>
+
+<!-- Confetti container -->
+<div class="particle-container" id="particles"></div>
+
+<script>
+const STATIONS = [
+{
+id:1,
+title:"Stasjon 1: Gulehytta",
+badge:"ÅSTEDSRAPPORT",
+caseText:"Tyven ble sist sett i nærheten av Gulehytta. Etterforskerne trenger et bevis fra åstedet.",
+task:"Gå til Gulehytta og tell ALLE vinduene du kan se fra utsiden. Hvor mange vinduer har bygningen?",
+code:null,
+hintDelay:60,
+hint:"Gå rundt hele bygningen og tell nøye. Husk vinduene på alle sider!",
+answers:["17"],
+clueIcon:"🏠",
+clue:"Bra jobbet, detektiver! Tyven flyktet østover mot nasjonalparken. Skynd dere!"
+},
+{
+id:2,
+title:"Stasjon 2: Steinrøysa",
+badge:"KRIMINALTEKNIKK",
+caseText:"Sporene leder til steinrøysa ved inngangen til nasjonalparken. Her fant krimteknikerne en kodelapp i en sprekk mellom steinene.",
+task:'Tyven bruker Cæsar-chiffer \u2013 hver bokstav er flyttet \u00c9N plass fremover i alfabetet (A\u2192B, B\u2192C, osv). Dekod denne beskjeden:',
+code:"TUFJO",
+hintDelay:60,
+hint:"Tips: Start med T. Hva er bokstaven F\u00d8R T i alfabetet?",
+answers:["stein"],
+clueIcon:"\ud83e\udea8",
+clue:"STEIN \u2013 akkurat som steinrøysa der lappen var gjemt! Tyven beveger seg videre langs kysten. Neste stopp: Hvalgapet."
+},
+{
+id:3,
+title:"Stasjon 3: Hvalgapet",
+badge:"AVHØRSRAPPORT",
+caseText:"Etterforskerne tar en velfortjent pause ved Hvalgapet. Men selv under kaffepausen jobber hjernen! Politiet har fire mistenkte.",
+taskHTML:`<p style="margin-bottom:12px">Løs saken mens dere nyter boller og kakao:</p>
+<p style="margin-bottom:12px;color:var(--gold)">Politiet har fire mistenkte for tyveriet:</p>
+<div class="suspect"><span>\ud83d\udc64</span><span><strong>A) Erik</strong> \u2013 185 cm, brune øyne, 35 år</span></div>
+<div class="suspect"><span>\ud83d\udc64</span><span><strong>B) Fatima</strong> \u2013 170 cm, blå øyne, 42 år</span></div>
+<div class="suspect"><span>\ud83d\udc64</span><span><strong>C) Gustav</strong> \u2013 192 cm, brune øyne, 28 år</span></div>
+<div class="suspect"><span>\ud83d\udc64</span><span><strong>D) Hanna</strong> \u2013 168 cm, grønne øyne, 38 år</span></div>
+<ul class="witness-list" style="margin-top:14px">
+<li>Tyven er IKKE den høyeste</li>
+<li>Tyven har IKKE blå øyne</li>
+<li>Tyven er ELDRE enn 30 år</li>
+<li>Tyven er en KVINNE</li>
+</ul>
+<p style="margin-top:14px">Skriv inn bokstaven til tyven.</p>`,
+code:null,
+hintDelay:90,
+hint:"Eliminer \u00e9n mistenkt for hvert vitnemål. Hvem er igjen?",
+answers:["d","hanna"],
+clueIcon:"\ud83d\udd0e",
+clue:"Hanna det er! Gustav er for høy, Fatima har blå øyne, Erik er ikke kvinne, og Gustav er for ung. Bra resonnert! Nå videre til Tånet!"
+},
+{
+id:4,
+title:"Stasjon 4: Tånet",
+badge:"KRYPTOANALYSE",
+caseText:"Tånet var tyvens utsiktspunkt \u2013 herfra holdt hun vakt over hele øya. I tårnets vegg fant politiet en innrisset tallkode.",
+task:"Tyvens innrissede kode \u2013 DEL 1:\n\nBruk denne nøkkelen: A=1, B=2, C=3, D=4, E=5 \u2026 osv.\n\nSkriv inn de tre bokstavene tallene representerer.",
+code:"22 \u2014 9 \u2014 14",
+hintDelay:60,
+hint:"22. bokstav i alfabetet er V\u2026",
+answers:["vin"],
+clueIcon:"\ud83d\uddfc",
+clue:"VIN\u2026 Hva betyr det? Husk dette ordet \u2013 dere trenger det snart! Løp videre til \u00abGolfbanen\u00bb!"
+},
+{
+id:5,
+title:"Stasjon 5: Golfbanen",
+badge:"KRYPTOANALYSE",
+caseText:"Herføls \u00abgolfbane\u00bb \u2013 egentlig øyas største gresslette. Under en stein fant politiet enda en kodelapp.",
+task:"Tyvens kode \u2013 DEL 2:\n\nBruk samme nøkkel som forrige stasjon (A=1, B=2, C=3\u2026).\n\nSkriv inn de seks bokstavene.",
+code:"19 \u2014 11 \u2014 1 \u2014 16 \u2014 5 \u2014 20",
+hintDelay:60,
+hint:"19. bokstav = S, 11. bokstav = K\u2026",
+answers:["skapet"],
+clueIcon:"\u26f3",
+clue:"SKAPET! Nå har dere begge deler av koden. Sett dem sammen\u2026"
+}
+];
+
+let state = loadState();
+
+function loadState(){
+try{
+const s=JSON.parse(localStorage.getItem('herfolMystery2026'));
+if(s&&s.version===2)return s;
+}catch(e){}
+return{version:2,started:false,current:0,completed:[],hintTimers:{}};
+}
+
+function saveState(){localStorage.setItem('herfolMystery2026',JSON.stringify(state))}
+
+function resetGame(){
+if(confirm('Er du sikker? All fremgang vil bli slettet.')){
+localStorage.removeItem('herfolMystery2026');
+location.reload();
+}
+}
+
+function updateProgress(){
+const wrap=document.getElementById('progressWrap');
+const fill=document.getElementById('progressFill');
+const dots=document.getElementById('progressDots');
+if(!state.started){wrap.style.display='none';return}
+wrap.style.display='block';
+const pct=Math.round((state.completed.length/6)*100);
+fill.style.width=pct+'%';
+dots.innerHTML='';
+for(let i=1;i<=6;i++){
+const d=document.createElement('div');
+d.className='progress-dot';
+if(state.completed.includes(i))d.classList.add('done');
+if(i===state.current+1&&!state.completed.includes(i))d.classList.add('active');
+dots.appendChild(d);
+}
+}
+
+function startGame(){
+state.started=true;
+state.current=0;
+saveState();
+document.getElementById('intro').style.display='none';
+document.getElementById('progressWrap').style.display='block';
+renderStation(findNextIncomplete());
+}
+
+function findNextIncomplete(){
+for(let i=0;i<STATIONS.length;i++){
+if(!state.completed.includes(i+1))return i;
+}
+return STATIONS.length; // all done
+}
+
+function renderStation(idx){
+if(idx>=STATIONS.length){showFinale();return}
+state.current=idx;
+saveState();
+updateProgress();
+
+const s=STATIONS[idx];
+const container=document.getElementById('stationsContainer');
+const solved=state.completed.includes(s.id);
+
+let taskHTML='';
+if(s.taskHTML){
+taskHTML=s.taskHTML;
+}else{
+const lines=s.task.split('\n').map(l=>'<p>'+l+'</p>').join('');
+taskHTML=lines;
+}
+
+container.innerHTML=`
+<div class="station active" id="station${s.id}">
+<span class="case-badge">${s.badge}</span>
+<h2 class="case-title">${s.title}</h2>
+<div class="case-file">
+<div class="label">Saksdokument</div>
+<p>${s.caseText}</p>
+</div>
+<div class="task-box">
+${taskHTML}
+${s.code?'<div class="code">'+s.code+'</div>':''}
+</div>
+${solved?'':`
+<div class="input-row">
+<input type="text" id="answerInput" autocomplete="off" autocapitalize="off" placeholder="Skriv svaret her..." />
+</div>
+<button class="btn-check" id="btnCheck" onclick="checkAnswer(${idx})">SJEKK SVAR</button>
+<div class="feedback" id="feedback"></div>
+<div class="hint-box" id="hintBox">\ud83d\udca1 ${s.hint}</div>
+`}
+<div class="clue-reveal" id="clueReveal" ${solved?'style="display:block"':''}>
+<div class="icon">${s.clueIcon}</div>
+<p>${s.clue}</p>
+<button class="btn-next" onclick="goNext(${idx})">NESTE STASJON \u2192</button>
+</div>
+</div>
+`;
+
+if(!solved){
+const input=document.getElementById('answerInput');
+if(input){
+input.addEventListener('keydown',e=>{if(e.key==='Enter')checkAnswer(idx)});
+input.focus();
+}
+startHintTimer(idx,s.hintDelay);
+}
+}
+
+let hintTimeout=null;
+function startHintTimer(idx,delaySec){
+if(hintTimeout)clearTimeout(hintTimeout);
+const key='hint_'+idx;
+const now=Date.now();
+let elapsed=0;
+if(state.hintTimers[key]){
+elapsed=(now-state.hintTimers[key])/1000;
+}else{
+state.hintTimers[key]=now;
+saveState();
+}
+const remaining=Math.max(0,(delaySec-elapsed)*1000);
+hintTimeout=setTimeout(()=>{
+const box=document.getElementById('hintBox');
+if(box)box.style.display='block';
+},remaining);
+}
+
+function checkAnswer(idx){
+const s=STATIONS[idx];
+const input=document.getElementById('answerInput');
+const fb=document.getElementById('feedback');
+const val=input.value.trim().toLowerCase();
+if(!val)return;
+
+if(s.answers.includes(val)){
+fb.className='feedback correct';
+fb.textContent='\u2705 Riktig!';
+fb.style.display='block';
+state.completed.push(s.id);
+saveState();
+updateProgress();
+document.getElementById('btnCheck').disabled=true;
+input.disabled=true;
+launchConfetti();
+setTimeout(()=>{
+document.getElementById('clueReveal').style.display='block';
+document.getElementById('clueReveal').scrollIntoView({behavior:'smooth',block:'center'});
+},600);
+}else{
+fb.className='feedback wrong';
+fb.textContent='\u274c Feil svar \u2013 prøv igjen!';
+fb.style.display='block';
+input.value='';
+input.focus();
+setTimeout(()=>{fb.style.display='none'},1800);
+}
+}
+
+function goNext(idx){
+const next=idx+1;
+if(next>=STATIONS.length){showFinale()}
+else{renderStation(next)}
+window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function showFinale(){
+state.current=STATIONS.length;
+saveState();
+updateProgress();
+document.getElementById('stationsContainer').innerHTML='';
+const f=document.getElementById('finale');
+f.className='finale active';
+f.innerHTML=`
+<div style="animation:slideUp .8s ease">
+<div style="font-size:2.5em;margin-bottom:8px">\ud83d\udd0d</div>
+<h2 style="color:var(--gold);font-size:1.5em;margin-bottom:20px">SAKEN ER OPPKLART!</h2>
+<div class="reveal-box">
+<div class="code-parts">
+<div class="code-part"><div class="lbl">Del 1 fra Tånet</div><div class="val" id="part1"></div></div>
+<div class="code-part"><div class="lbl">Del 2 fra Golfbanen</div><div class="val" id="part2"></div></div>
+</div>
+<p style="color:var(--text2);margin:12px 0 8px">Svaret er:</p>
+<div class="answer" id="answerReveal"></div>
+<p style="font-size:1.1em;color:var(--gold2)">Påskeskatten er gjemt i vinskapet! Løp og sjekk!</p>
+</div>
+<div class="trophy">\ud83c\udfc6 GRATULERER, DETEKTIVER! \ud83c\udfc6</div>
+<div class="final-text">
+<p>Dere har vist at dere er Herføls skarpeste etterforskere.</p>
+<br>
+<p style="color:var(--gold)">Men vent\u2026 mysteriet er ikke over!</p>
+<p>Siden dere er SÅ gode detektiver, har politiet en HELT NY sak som trenger deres hjelp. Sjekk påskeegget \u2013 oppdraget ligger klart!</p>
+</div>
+</div>
+`;
+// Animate letters
+setTimeout(()=>animateWord('part1','VIN',0),400);
+setTimeout(()=>animateWord('part2','SKAPET',0),800);
+setTimeout(()=>animateWord('answerReveal','VINSKAPET',0),1400);
+setTimeout(()=>launchFinaleParticles(),1600);
+}
+
+function animateWord(elId,word,startDelay){
+const el=document.getElementById(elId);
+if(!el)return;
+el.innerHTML='';
+for(let i=0;i<word.length;i++){
+const span=document.createElement('span');
+span.className='letter-anim';
+span.textContent=word[i];
+span.style.animationDelay=(startDelay+i*120)+'ms';
+el.appendChild(span);
+}
+}
+
+function launchConfetti(){
+const container=document.getElementById('particles');
+const colors=['#d4a843','#f0c850','#27ae60','#e74c3c','#3498db','#fff'];
+for(let i=0;i<40;i++){
+const p=document.createElement('div');
+p.className='particle';
+const x=Math.random()*100;
+const size=4+Math.random()*8;
+const dur=1+Math.random()*2;
+const delay=Math.random()*0.5;
+p.style.cssText=`left:${x}%;top:-10px;width:${size}px;height:${size}px;background:${colors[Math.floor(Math.random()*colors.length)]};animation-duration:${dur}s;animation-delay:${delay}s;border-radius:${Math.random()>.5?'50%':'2px'}`;
+container.appendChild(p);
+}
+setTimeout(()=>{container.innerHTML=''},3500);
+}
+
+function launchFinaleParticles(){
+const container=document.getElementById('particles');
+const colors=['#d4a843','#f0c850','#b8942e','#fff','#ffd700'];
+let count=0;
+const iv=setInterval(()=>{
+for(let i=0;i<5;i++){
+const p=document.createElement('div');
+p.className='particle';
+const x=Math.random()*100;
+const size=3+Math.random()*6;
+const dur=2+Math.random()*3;
+p.style.cssText=`left:${x}%;top:-10px;width:${size}px;height:${size}px;background:${colors[Math.floor(Math.random()*colors.length)]};animation-duration:${dur}s;border-radius:50%;opacity:.8`;
+container.appendChild(p);
+}
+count++;
+if(count>30){clearInterval(iv);setTimeout(()=>{container.innerHTML=''},4000)}
+},200);
+}
+
+// Init
+function init(){
+updateProgress();
+if(state.started){
+document.getElementById('intro').style.display='none';
+const next=findNextIncomplete();
+if(next>=STATIONS.length){showFinale()}
+else{renderStation(next)}
+}
+}
+
+init();
+</script>
+</body>
+</html>
